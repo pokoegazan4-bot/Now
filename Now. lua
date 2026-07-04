@@ -1,0 +1,661 @@
+--[[
+    Touch Fling Script + ESP + Shoot Margaret
+    - Исправленное включение/выключение функций
+    - Авто-прицеливание на ближайшего игрока
+    - Функция ESP (видимость игроков сквозь стены)
+    - Функция Shoot Margaret (стрельба по нажатию)
+    - Движущаяся иконка скрипта
+    - Крестик для закрытия GUI
+]]
+
+-- Создание GUI
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local ToggleButton = Instance.new("TextButton")
+local ESPButton = Instance.new("TextButton")
+local ShootButton = Instance.new("TextButton")
+local CrossButton = Instance.new("TextButton")
+local StatusLabel = Instance.new("TextLabel")
+
+-- Настройка ScreenGui
+ScreenGui.Name = "TouchFlingGUI"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.ResetOnSpawn = false
+
+-- Настройка MainFrame
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.8, 0, 0.1, 0)
+MainFrame.Size = UDim2.new(0, 200, 0, 280)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+-- Закругление углов MainFrame
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = MainFrame
+
+-- Настройка ToggleButton (Fling)
+ToggleButton.Name = "ToggleButton"
+ToggleButton.Parent = MainFrame
+ToggleButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+ToggleButton.BorderSizePixel = 0
+ToggleButton.Position = UDim2.new(0.1, 0, 0.08, 0)
+ToggleButton.Size = UDim2.new(0.8, 0, 0.18, 0)
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.Text = "Fling: OFF"
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButton.TextSize = 16
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 8)
+ToggleCorner.Parent = ToggleButton
+
+-- Настройка ESPButton
+ESPButton.Name = "ESPButton"
+ESPButton.Parent = MainFrame
+ESPButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+ESPButton.BorderSizePixel = 0
+ESPButton.Position = UDim2.new(0.1, 0, 0.29, 0)
+ESPButton.Size = UDim2.new(0.8, 0, 0.18, 0)
+ESPButton.Font = Enum.Font.GothamBold
+ESPButton.Text = "ESP: OFF"
+ESPButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ESPButton.TextSize = 16
+
+local ESPCorner = Instance.new("UICorner")
+ESPCorner.CornerRadius = UDim.new(0, 8)
+ESPCorner.Parent = ESPButton
+
+-- Настройка ShootButton
+ShootButton.Name = "ShootButton"
+ShootButton.Parent = MainFrame
+ShootButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+ShootButton.BorderSizePixel = 0
+ShootButton.Position = UDim2.new(0.1, 0, 0.50, 0)
+ShootButton.Size = UDim2.new(0.8, 0, 0.18, 0)
+ShootButton.Font = Enum.Font.GothamBold
+ShootButton.Text = "Shoot Margaret: OFF"
+ShootButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ShootButton.TextSize = 14
+
+local ShootCorner = Instance.new("UICorner")
+ShootCorner.CornerRadius = UDim.new(0, 8)
+ShootCorner.Parent = ShootButton
+
+-- Настройка StatusLabel
+StatusLabel.Name = "StatusLabel"
+StatusLabel.Parent = MainFrame
+StatusLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+StatusLabel.BorderSizePixel = 0
+StatusLabel.Position = UDim2.new(0.1, 0, 0.71, 0)
+StatusLabel.Size = UDim2.new(0.8, 0, 0.18, 0)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Text = "Status: Waiting..."
+StatusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+StatusLabel.TextSize = 12
+
+local StatusCorner = Instance.new("UICorner")
+StatusCorner.CornerRadius = UDim.new(0, 5)
+StatusCorner.Parent = StatusLabel
+
+-- Настройка CrossButton
+CrossButton.Name = "CrossButton"
+CrossButton.Parent = MainFrame
+CrossButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+CrossButton.BorderSizePixel = 0
+CrossButton.Position = UDim2.new(0.85, 0, 0, 0)
+CrossButton.Size = UDim2.new(0, 25, 0, 25)
+CrossButton.Font = Enum.Font.GothamBold
+CrossButton.Text = "X"
+CrossButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CrossButton.TextSize = 16
+
+local CrossCorner = Instance.new("UICorner")
+CrossCorner.CornerRadius = UDim.new(0, 5)
+CrossCorner.Parent = CrossButton
+
+-- Создание движущейся кнопки для Shoot Margaret
+local ShootMargaretButton = Instance.new("TextButton")
+ShootMargaretButton.Name = "ShootMargaretButton"
+ShootMargaretButton.Parent = ScreenGui
+ShootMargaretButton.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+ShootMargaretButton.BorderSizePixel = 0
+ShootMargaretButton.Position = UDim2.new(0.5, 0, 0.7, 0)
+ShootMargaretButton.Size = UDim2.new(0, 80, 0, 80)
+ShootMargaretButton.Font = Enum.Font.GothamBold
+ShootMargaretButton.Text = "SHOOT"
+ShootMargaretButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ShootMargaretButton.TextSize = 16
+ShootMargaretButton.Visible = false
+ShootMargaretButton.Active = true
+ShootMargaretButton.Draggable = true
+ShootMargaretButton.ZIndex = 10
+
+local ShootMargaretCorner = Instance.new("UICorner")
+ShootMargaretCorner.CornerRadius = UDim.new(0, 40)
+ShootMargaretCorner.Parent = ShootMargaretButton
+
+-- Иконка скрипта (появляется когда MainFrame скрыт)
+local ScriptIcon = Instance.new("ImageButton")
+ScriptIcon.Name = "ScriptIcon"
+ScriptIcon.Parent = ScreenGui
+ScriptIcon.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+ScriptIcon.BorderSizePixel = 0
+ScriptIcon.Position = UDim2.new(0.85, 0, 0.5, 0)
+ScriptIcon.Size = UDim2.new(0, 40, 0, 40)
+ScriptIcon.Image = "rbxassetid://0"
+ScriptIcon.ImageColor3 = Color3.fromRGB(255, 100, 255)
+ScriptIcon.Visible = false
+ScriptIcon.Active = true
+ScriptIcon.Draggable = true
+ScriptIcon.ZIndex = 10
+
+-- Текст для иконки
+local IconLabel = Instance.new("TextLabel")
+IconLabel.Name = "IconLabel"
+IconLabel.Parent = ScriptIcon
+IconLabel.BackgroundTransparency = 1
+IconLabel.Size = UDim2.new(1, 0, 1, 0)
+IconLabel.Font = Enum.Font.GothamBold
+IconLabel.Text = "⚡"
+IconLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+IconLabel.TextSize = 24
+IconLabel.TextScaled = true
+
+local IconCorner = Instance.new("UICorner")
+IconCorner.CornerRadius = UDim.new(0, 20)
+IconCorner.Parent = ScriptIcon
+
+-- Состояние скрипта
+local FlingEnabled = false
+local ESPEnabled = false
+local ShootEnabled = false
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local flingConnection
+local espConnection
+local shootConnection
+local espObjects = {}
+
+-- Функция для поиска ближайшего игрока
+local function GetClosestPlayer()
+    local closestPlayer = nil
+    local closestDistance = math.huge
+    local localCharacter = LocalPlayer.Character
+    
+    if not localCharacter or not localCharacter:FindFirstChild("HumanoidRootPart") then
+        return nil
+    end
+    
+    local localRoot = localCharacter.HumanoidRootPart
+    
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            local character = player.Character
+            if character and character:FindFirstChild("HumanoidRootPart") and character:FindFirstChild("Humanoid") then
+                local humanoid = character.Humanoid
+                if humanoid.Health > 0 then
+                    local root = character.HumanoidRootPart
+                    local distance = (localRoot.Position - root.Position).Magnitude
+                    if distance < closestDistance then
+                        closestDistance = distance
+                        closestPlayer = player
+                    end
+                end
+            end
+        end
+    end
+    
+    return closestPlayer
+end
+
+-- Функция наведения прицела на игрока
+local function AimAtPlayer(targetPlayer)
+    if not targetPlayer then return false end
+    
+    local localCharacter = LocalPlayer.Character
+    local targetCharacter = targetPlayer.Character
+    
+    if not localCharacter or not targetCharacter then return false end
+    
+    local localRoot = localCharacter:FindFirstChild("HumanoidRootPart")
+    local targetRoot = targetCharacter:FindFirstChild("HumanoidRootPart")
+    
+    if not localRoot or not targetRoot then return false end
+    
+    local camera = workspace.CurrentCamera
+    if camera then
+        camera.CFrame = CFrame.new(camera.CFrame.Position, targetRoot.Position)
+        return true
+    end
+    
+    return false
+end
+
+-- Основная функция флинга
+local function PerformFling()
+    local localCharacter = LocalPlayer.Character
+    if not localCharacter then return end
+    
+    local humanoidRootPart = localCharacter:FindFirstChild("HumanoidRootPart")
+    local humanoid = localCharacter:FindFirstChild("Humanoid")
+    
+    if not humanoidRootPart or not humanoid then return end
+    
+    local target = GetClosestPlayer()
+    if target then
+        AimAtPlayer(target)
+        
+        local targetCharacter = target.Character
+        if targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart") then
+            local targetRoot = targetCharacter.HumanoidRootPart
+            
+            local velocity = Instance.new("BodyVelocity")
+            velocity.MaxForce = Vector3.new(1, 1, 1) * 100000
+            velocity.Velocity = Vector3.new(0, 5000, 0)
+            velocity.Parent = targetRoot
+            
+            local attachment = Instance.new("Attachment", targetRoot)
+            
+            local angularVelocity = Instance.new("AngularVelocity")
+            angularVelocity.MaxTorque = Vector3.new(1, 1, 1) * 100000
+            angularVelocity.AngularVelocity = Vector3.new(100, 100, 100)
+            angularVelocity.Attachment0 = attachment
+            angularVelocity.Parent = targetRoot
+            
+            game.Debris:AddItem(velocity, 0.5)
+            game.Debris:AddItem(angularVelocity, 0.5)
+            game.Debris:AddItem(attachment, 0.5)
+        end
+    end
+end
+
+-- Функция стрельбы Margaret
+local function ShootMargaret()
+    local localCharacter = LocalPlayer.Character
+    if not localCharacter then return end
+    
+    local target = GetClosestPlayer()
+    if not target then return end
+    
+    local targetCharacter = target.Character
+    if not targetCharacter or not targetCharacter:FindFirstChild("HumanoidRootPart") then return end
+    
+    local targetRoot = targetCharacter.HumanoidRootPart
+    local targetHumanoid = targetCharacter:FindFirstChild("Humanoid")
+    
+    if not targetHumanoid or targetHumanoid.Health <= 0 then return end
+    
+    -- Создаем снаряд (Margaret)
+    local margaret = Instance.new("Part")
+    margaret.Name = "Margaret"
+    margaret.Size = Vector3.new(2, 2, 2)
+    margaret.Shape = Enum.PartType.Ball
+    margaret.BrickColor = BrickColor.new("Bright red")
+    margaret.Material = Enum.Material.Neon
+    margaret.Anchored = true
+    margaret.CanCollide = false
+    
+    -- Позиционируем снаряд перед персонажем
+    local localRoot = localCharacter:FindFirstChild("HumanoidRootPart")
+    if localRoot then
+        margaret.Position = localRoot.Position + localRoot.CFrame.LookVector * 3 + Vector3.new(0, 2, 0)
+    else
+        margaret.Position = Vector3.new(0, 100, 0) -- Запасная позиция
+    end
+    
+    margaret.Parent = workspace
+    
+    -- Добавляем свечение
+    local attachment = Instance.new("Attachment", margaret)
+    local particleEmitter = Instance.new("ParticleEmitter")
+    particleEmitter.Texture = "rbxassetid://0"
+    particleEmitter.Color = ColorSequence.new(Color3.fromRGB(255, 0, 0))
+    particleEmitter.Lifetime = NumberRange.new(0.5, 1)
+    particleEmitter.Rate = 100
+    particleEmitter.Speed = NumberRange.new(0, 2)
+    particleEmitter.SpreadAngle = Vector2.new(360, 360)
+    particleEmitter.Parent = margaret
+    
+    -- Анимация полета снаряда
+    local startPosition = margaret.Position
+    local targetPosition = targetRoot.Position
+    local direction = (targetPosition - startPosition).Unit
+    local distance = (targetPosition - startPosition).Magnitude
+    local speed = 100 -- Скорость полета
+    
+    local connection
+    connection = RunService.Heartbeat:Connect(function(deltaTime)
+        if not margaret or not margaret.Parent then
+            connection:Disconnect()
+            return
+        end
+        
+        local currentDistance = (margaret.Position - targetPosition).Magnitude
+        if currentDistance < 3 then
+            -- Попадание в цель
+            if targetHumanoid and targetHumanoid.Health > 0 then
+                targetHumanoid.Health = 0 -- Убиваем цель
+                
+                -- Эффект взрыва
+                local explosion = Instance.new("Explosion")
+                explosion.Position = margaret.Position
+                explosion.BlastRadius = 10
+                explosion.BlastPressure = 1000000
+                explosion.DestroyJointRadiusPercent = 1
+                explosion.Parent = workspace
+                
+                -- Создаем частицы взрыва
+                local explosionPart = Instance.new("Part")
+                explosionPart.Size = Vector3.new(1, 1, 1)
+                explosionPart.Shape = Enum.PartType.Ball
+                explosionPart.BrickColor = BrickColor.new("Bright orange")
+                explosionPart.Material = Enum.Material.Neon
+                explosionPart.Anchored = true
+                explosionPart.CanCollide = false
+                explosionPart.Position = margaret.Position
+                explosionPart.Parent = workspace
+                
+                local explosionParticles = Instance.new("ParticleEmitter")
+                explosionParticles.Texture = "rbxassetid://0"
+                explosionParticles.Color = ColorSequence.new(Color3.fromRGB(255, 165, 0))
+                explosionParticles.Lifetime = NumberRange.new(0.5, 1.5)
+                explosionParticles.Rate = 0
+                explosionParticles.Speed = NumberRange.new(10, 30)
+                explosionParticles.SpreadAngle = Vector2.new(360, 360)
+                explosionParticles.Parent = explosionPart
+                
+                explosionParticles:Emit(50)
+                
+                game.Debris:AddItem(explosionPart, 2)
+            end
+            
+            connection:Disconnect()
+            margaret:Destroy()
+        else
+            -- Движение снаряда
+            margaret.Position = margaret.Position + direction * speed * deltaTime
+        end
+    end)
+}
+
+-- Функция создания ESP для игрока
+local function CreateESP(player)
+    local espFolder = Instance.new("Folder")
+    espFolder.Name = player.Name
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ESP_Highlight"
+    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.5
+    highlight.OutlineTransparency = 0
+    highlight.Parent = espFolder
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESP_Billboard"
+    billboard.Size = UDim2.new(0, 100, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 2, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = espFolder
+    
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Size = UDim2.new(1, 0, 1, 0)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = player.Name
+    textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    textLabel.Font = Enum.Font.GothamBold
+    textLabel.TextSize = 14
+    textLabel.TextStrokeTransparency = 0.5
+    textLabel.Parent = billboard
+    
+    local distanceLabel = Instance.new("TextLabel")
+    distanceLabel.Name = "DistanceLabel"
+    distanceLabel.Size = UDim2.new(1, 0, 0, 20)
+    distanceLabel.Position = UDim2.new(0, 0, 1, 0)
+    distanceLabel.BackgroundTransparency = 1
+    distanceLabel.Text = "0m"
+    distanceLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    distanceLabel.Font = Enum.Font.Gotham
+    distanceLabel.TextSize = 12
+    distanceLabel.TextStrokeTransparency = 0.5
+    distanceLabel.Parent = billboard
+    
+    return espFolder
+end
+
+-- Функция обновления ESP
+local function UpdateESP()
+    local localCharacter = LocalPlayer.Character
+    local localRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart")
+    
+    for playerName, espData in pairs(espObjects) do
+        local player = Players:FindFirstChild(playerName)
+        if player and player.Character then
+            local character = player.Character
+            local highlight = espData:FindFirstChild("ESP_Highlight")
+            local billboard = espData:FindFirstChild("ESP_Billboard")
+            
+            if highlight then
+                highlight.Parent = character
+                highlight.Adornee = character
+            end
+            
+            if billboard then
+                billboard.Parent = character
+                billboard.Adornee = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+                
+                local distanceLabel = billboard:FindFirstChild("DistanceLabel")
+                if distanceLabel and localRoot then
+                    local targetRoot = character:FindFirstChild("HumanoidRootPart")
+                    if targetRoot then
+                        local distance = (localRoot.Position - targetRoot.Position).Magnitude
+                        distanceLabel.Text = string.format("%.0fm", distance)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Функция активации/деактивации Fling
+local function ToggleFling()
+    FlingEnabled = not FlingEnabled
+    
+    if FlingEnabled then
+        flingConnection = RunService.Heartbeat:Connect(PerformFling)
+    else
+        if flingConnection then
+            flingConnection:Disconnect()
+            flingConnection = nil
+        end
+    end
+    
+    UpdateUI()
+end
+
+-- Функция активации/деактивации ESP
+local function ToggleESP()
+    ESPEnabled = not ESPEnabled
+    
+    if ESPEnabled then
+        -- Создаем ESP для всех текущих игроков
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer then
+                if not espObjects[player.Name] then
+                    espObjects[player.Name] = CreateESP(player)
+                end
+            end
+        end
+        
+        -- Запускаем обновление ESP
+        espConnection = RunService.RenderStepped:Connect(UpdateESP)
+    else
+        -- Удаляем все ESP объекты
+        for _, espData in pairs(espObjects) do
+            if espData.Parent then
+                local highlight = espData:FindFirstChild("ESP_Highlight")
+                local billboard = espData:FindFirstChild("ESP_Billboard")
+                if highlight then highlight.Adornee = nil end
+                if billboard then billboard.Adornee = nil end
+            end
+            espData:Destroy()
+        end
+        espObjects = {}
+        
+        if espConnection then
+            espConnection:Disconnect()
+            espConnection = nil
+        end
+    end
+    
+    UpdateUI()
+end
+
+-- Функция активации/деактивации Shoot Margaret
+local function ToggleShoot()
+    ShootEnabled = not ShootEnabled
+    
+    if ShootEnabled then
+        ShootMargaretButton.Visible = true
+    else
+        ShootMargaretButton.Visible = false
+    end
+    
+    UpdateUI()
+end
+
+-- Функция обновления UI
+local function UpdateUI()
+    if FlingEnabled then
+        ToggleButton.Text = "Fling: ON"
+        ToggleButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        ToggleButton.Text = "Fling: OFF"
+        ToggleButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    end
+    
+    if ESPEnabled then
+        ESPButton.Text = "ESP: ON"
+        ESPButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        ESPButton.Text = "ESP: OFF"
+        ESPButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    end
+    
+    if ShootEnabled then
+        ShootButton.Text = "Shoot Margaret: ON"
+        ShootButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        ShootButton.Text = "Shoot Margaret: OFF"
+        ShootButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    end
+    
+    local statusText = "Status: "
+    if FlingEnabled and ESPEnabled and ShootEnabled then
+        statusText = statusText .. "All Active"
+    elseif FlingEnabled and ESPEnabled then
+        statusText = statusText .. "Fling + ESP"
+    elseif FlingEnabled and ShootEnabled then
+        statusText = statusText .. "Fling + Shoot"
+    elseif ESPEnabled and ShootEnabled then
+        statusText = statusText .. "ESP + Shoot"
+    elseif FlingEnabled then
+        statusText = statusText .. "Fling Active"
+    elseif ESPEnabled then
+        statusText = statusText .. "ESP Active"
+    elseif ShootEnabled then
+        statusText = statusText .. "Shoot Active"
+    else
+        statusText = statusText .. "Inactive"
+    end
+    StatusLabel.Text = statusText
+end
+
+-- Обработчик нажатия на кнопку Shoot Margaret
+ShootMargaretButton.MouseButton1Click:Connect(function()
+    if ShootEnabled then
+        ShootMargaret()
+    end
+end)
+
+-- Обработчики событий для игроков
+local function OnPlayerAdded(player)
+    if ESPEnabled and player ~= LocalPlayer then
+        player.CharacterAdded:Connect(function(character)
+            if ESPEnabled then
+                if espObjects[player.Name] then
+                    local espData = espObjects[player.Name]
+                    local highlight = espData:FindFirstChild("ESP_Highlight")
+                    local billboard = espData:FindFirstChild("ESP_Billboard")
+                    if highlight then highlight.Adornee = nil end
+                    if billboard then billboard.Adornee = nil end
+                    espData:Destroy()
+                end
+                espObjects[player.Name] = CreateESP(player)
+            end
+        end)
+    end
+end
+
+local function OnPlayerRemoving(player)
+    if espObjects[player.Name] then
+        local espData = espObjects[player.Name]
+        if espData.Parent then
+            local highlight = espData:FindFirstChild("ESP_Highlight")
+            local billboard = espData:FindFirstChild("ESP_Billboard")
+            if highlight then highlight.Adornee = nil end
+            if billboard then billboard.Adornee = nil end
+        end
+        espData:Destroy()
+        espObjects[player.Name] = nil
+    end
+end
+
+-- Подключаем обработчики
+Players.PlayerAdded:Connect(OnPlayerAdded)
+Players.PlayerRemoving:Connect(OnPlayerRemoving)
+
+-- Обработчик нажатия на ToggleButton (Fling)
+ToggleButton.MouseButton1Click:Connect(ToggleFling)
+
+-- Обработчик нажатия на ESPButton
+ESPButton.MouseButton1Click:Connect(ToggleESP)
+
+-- Обработчик нажатия на ShootButton
+ShootButton.MouseButton1Click:Connect(ToggleShoot)
+
+-- Обработчик нажатия на CrossButton (скрыть GUI)
+CrossButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+    ScriptIcon.Visible = true
+end)
+
+-- Обработчик нажатия на иконку (показать GUI)
+ScriptIcon.MouseButton1Click:Connect(function()
+    MainFrame.Visible = true
+    ScriptIcon.Visible = false
+end)
+
+-- Автоматическое отключение при выходе
+LocalPlayer.OnCharacterRemoving:Connect(function()
+    if flingConnection then
+        flingConnection:Disconnect()
+        flingConnection = nil
+    end
+    FlingEnabled = false
+    UpdateUI()
+end)
+
+-- Инициализация UI
+UpdateUI()
+
+print("Touch Fling Script + ESP + Shoot Margaret загружен!")
+print("Зеленая кнопка - активно, Красная кнопка - неактивно")
+print("Shoot Margaret: кнопка появляется при активации, нажимайте для стрельбы")
